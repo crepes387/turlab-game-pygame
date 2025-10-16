@@ -1,3 +1,4 @@
+
 import pygame
 import sys
 
@@ -9,7 +10,7 @@ putih, hitam = (255, 255, 255), (0, 0, 0)
 fps = pygame.time.Clock()
 # </editor-fold>
 
-# <editor-fold desc"warna">
+# <editor-fold desc="warna">
 grey = (100, 100, 100)
 biru = (0, 0, 255)
 merah = (255, 0, 0)
@@ -17,19 +18,40 @@ orange = (0, 200, 255)
 orangeT = (255, 200, 0)
 # </editor-fold>
 
+#wahana
+class wahana():
+    def __init__(self):
+        self.T1 = pygame.Rect(200, 295, 1500, 10)
+        self.T2 = pygame.Rect(0, 590, 1300, 10)
+        self.T3 = pygame.Rect(0, 895, 1500, 10)
+    def draw(self, window):
+        pygame.draw.rect(window, grey, self.T1)
+        pygame.draw.rect(window, grey, (0, 295, 150, 10))
+        pygame.draw.rect(window, grey, self.T2)
+        pygame.draw.rect(window, grey, (1350, 595, 150, 10))
+        pygame.draw.rect(window, grey, self.T3)
+    def dipijak(self, y):
+        if 310 >= y:
+            return self.T1
+        elif 620 >= y > 310:
+            return self.T2
+        elif 895 >= y > 620:
+            return self.T3
+        return self.T3
+
 # pemain
 class pemain(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
         self.warna = (100, 200, 255)
-        self.x = 500
-        self.y = 300
+        self.x = 1300
+        self.y = 180
         self.gerak = 0 #kanan 1 kiri 2 diam 0
-        self.startAR = 0
         self.start = 0
-        self.acuanR = 0
-        self.acuanL = 0
+        self.acuan = 0
         self.font = pygame.font.Font(None, 30)
+        self.isJumping = False
+        self.sudahL = 0
         self.update_part()
     def update_part(self):
         if self.gerak == 0:
@@ -67,21 +89,30 @@ class pemain(pygame.sprite.Sprite):
         pygame.draw.rect(window, hitam, self.kakiR, width=1)
         pygame.draw.rect(window, hitam, self.kakiL, width=1)
         self.update_part()
-    def handle_input(self):
+    def handle_input(self, tanah):
         tombol = pygame.key.get_pressed()
-        if tombol[pygame.K_RIGHT]:
+        if tombol[pygame.K_RIGHT] and self.tanganR.x >= 0:
             self.gerak = 1
             self.move(5, 0)
         if tombol[pygame.K_LEFT]:
             self.gerak = 2
             self.move(-5, 0)
         if tombol[pygame.K_SPACE]:
-            self.move(0, -20)
+            if not self.isJumping and self.y+35 >= tanah.top-5:
+                self.isJumping = True
         if tombol[pygame.K_ESCAPE]:
             pygame.quit()
             sys.exit()
         if not tombol[pygame.K_LEFT] and not tombol[pygame.K_RIGHT]:
             self.gerak = 0
+    def jump(self):
+        if self.isJumping:
+            yjump = 100
+            self.y -= 10
+            self.sudahL += 10
+            if self.sudahL == yjump:
+                self.isJumping = False
+                self.sudahL = 0
     def animationR(self):
         def frame1():
             self.badan = pygame.Rect(self.x, self.y, 20, 20)
@@ -126,7 +157,6 @@ class pemain(pygame.sprite.Sprite):
             frame1()
         else:
             self.start = 0
-
     def animationL(self):
         def frame1():
             self.badan = pygame.Rect(self.x, self.y, 20, 20)
@@ -174,18 +204,23 @@ class pemain(pygame.sprite.Sprite):
 
 # main
 def main():
-    tanah = pygame.Rect(0, 800, 1500, 100)
     player = pemain()
+    bumi = wahana()
 
     while True:
         window.fill(putih)
-        pygame.draw.rect(surface=window, color=grey, rect=tanah)
 
-        player.handle_input()
+        tanah = bumi.dipijak(player.kakiL.bottom)
+        bumi.draw(window)
+
+        player.jump()
+        player.handle_input(tanah)
         player.draw(window)
 
-        if not player.y + 30 >= tanah.y:
+        if player.y+35 < tanah.top:
             player.move(0, 5)
+            if 200>= player.x >= 150:
+                player.move(0, )
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
